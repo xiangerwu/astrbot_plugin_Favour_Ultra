@@ -386,17 +386,7 @@ class PluginConfigManager:
                     ac["rules"],
                     DEFAULT_CONFIG["active_chat"]["rules"]
                 )
-                # 配置升级：确保搭话规则覆盖低好感度区间（含 0）。
-                # 旧版默认规则最低只覆盖 50 好感度，导致好感度不足 50 的用户永远无法被搭话。
-                # 若用户现有规则未覆盖到 0，则补一条低好感度兜底规则。
-                rules = ac["rules"] if isinstance(ac["rules"], list) else []
-                if rules and all(isinstance(r, dict) for r in rules):
-                    covered_min = min((r.get("min_favour", 0) for r in rules), default=999)
-                    if covered_min > 0:
-                        ac["rules"] = rules + [
-                            {"min_favour": 0, "max_favour": covered_min - 1, "probability": 1}
-                        ]
-                        logger.info(f"[配置升级] 主动搭话规则未覆盖 0~{covered_min-1} 好感度区间，已自动补充兜底规则(概率1%)。")
+                # Preserve explicitly configured eligibility ranges, including a positive minimum.
 
             # 配置升级：llm_prompt —— 若用户使用旧版默认提示词（无群组相关内容），
             # 则自动迁移到新版默认提示词（含群组场景说明）。

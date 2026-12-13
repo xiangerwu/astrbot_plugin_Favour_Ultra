@@ -1,9 +1,12 @@
 # storage.py
 import os
+import math
 import re
 import time
 import json
 import asyncio
+import sqlite3
+from zoneinfo import ZoneInfo
 import functools
 from pathlib import Path
 from typing import Callable, Dict, List, Any, Optional, Tuple
@@ -38,6 +41,14 @@ def _retry_on_locked(max_retries: int = 3, base_delay: float = 0.3):
         return wrapper
     return decorator
 
+def _decimal_favour(value):
+    if isinstance(value, bool):
+        raise ValueError("好感度必須為數字")
+    number = round(float(value), 2)
+    if not math.isfinite(number):
+        raise ValueError("好感度必須為有限數字")
+    return number
+
 # 定义数据库模型
 class FavourRecord(SQLModel, table=True):
     __tablename__ = "favour_records"
@@ -46,7 +57,7 @@ class FavourRecord(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: str = Field(index=True)
     session_id: str = Field(default="global", index=True) # "global" 表示全局，或者具体的 session_id
-    favour: int = Field(default=0)
+    favour: float = Field(default=0.0)
     relationship: str = Field(default="")
     is_unique: bool = Field(default=False)
     username: str = Field(default="")  # 用户昵称，供 WebUI 数据管理展示
@@ -54,6 +65,7 @@ class FavourRecord(SQLModel, table=True):
     created_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, default=datetime.now))
     updated_at: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, default=datetime.now, onupdate=datetime.now))
     last_interaction: Optional[datetime] = Field(default=None, sa_column=Column(DateTime, default=datetime.now))
+    last_decay_date: Optional[str] = Field(default=None)
 
 
 class FavourDBManager:
@@ -99,6 +111,14 @@ class FavourDBManager:
                 return
                 
             try:
+                # Back up existing data before the daily-settlement schema migration.
+                if self.db_path.exists():
+                    with sqlite3.connect(self.db_path) as source:
+                        columns = {row[1] for row in source.execute("PRAGMA table_info(favour_records)")}
+                        if columns and "last_decay_date" not in columns:
+                            backup = self.data_dir / ("favour.before-daily-decay-v1-" + datetime.now().strftime("%Y%m%d%H%M%S%f") + ".db")
+                            with sqlite3.connect(backup) as target:
+                                source.backup(target)
                 async with self.engine.begin() as conn:
                     # 启用 WAL 模式（提升并发读写性能，减少 database is locked）
                     await conn.execute(text("PRAGMA journal_mode=WAL"))
@@ -114,6 +134,10 @@ class FavourDBManager:
                         # 检查并添加缺失的字段
                         result = await conn.execute(text("PRAGMA table_info(favour_records)"))
                         columns = [row[1] for row in result.fetchall()]
+                        if "last_decay_date" not in columns:
+                            await conn.execute(text("ALTER TABLE favour_records ADD COLUMN last_decay_date VARCHAR"))
+                            await conn.execute(text("UPDATE favour_records SET last_decay_date = :day"),
+                                               {"day": datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()})
                         if "created_at" not in columns:
                             logger.info("正在升级数据库：添加 created_at 字段...")
                             await conn.execute(text("ALTER TABLE favour_records ADD COLUMN created_at DATETIME"))
@@ -176,7 +200,7 @@ class FavourDBManager:
                                 record = FavourRecord(
                                     user_id=str(uid),
                                     session_id="global",
-                                    favour=int(fav)
+                                    favour=_decimal_favour(fav)
                                 )
                                 session.add(record)
                                 count += 1
@@ -196,7 +220,7 @@ class FavourDBManager:
                                 record = FavourRecord(
                                     user_id=uid,
                                     session_id=sid,
-                                    favour=int(item.get("favour", 0)),
+                                    favour=_decimal_favour(item.get("favour", 0)),
                                     relationship=str(item.get("relationship", "")),
                                     is_unique=bool(item.get("is_unique", False))
                                 )
@@ -419,7 +443,7 @@ class FavourDBManager:
         self, 
         user_id: str, 
         session_id: Optional[str], 
-        favour: Optional[int] = None, 
+        favour: Optional[float] = None, 
         relationship: Optional[str] = None, 
         is_unique: Optional[bool] = None,
         touch_interaction: bool = True  # 是否刷新最后互动时间
@@ -448,7 +472,7 @@ class FavourDBManager:
 
                 now = datetime.now()
                 if not record:
-                    init_favour = max(self.min_val, min(self.max_val, favour)) if favour is not None else 0
+                    init_favour = max(self.min_val, min(self.max_val, _decimal_favour(favour))) if favour is not None else 0
                     record = FavourRecord(
                         user_id=user_id,
                         session_id=sid,
@@ -472,7 +496,7 @@ class FavourDBManager:
                         record = result.scalars().first()
                         if record:
                             if favour is not None:
-                                record.favour = max(self.min_val, min(self.max_val, favour))
+                                record.favour = max(self.min_val, min(self.max_val, _decimal_favour(favour)))
                             if relationship is not None:
                                 record.relationship = relationship
                             if is_unique is not None:
@@ -484,7 +508,7 @@ class FavourDBManager:
                             await session.commit()
                 else:
                     if favour is not None:
-                        record.favour = max(self.min_val, min(self.max_val, favour))
+                        record.favour = max(self.min_val, min(self.max_val, _decimal_favour(favour)))
                     if relationship is not None:
                         record.relationship = relationship
                     if is_unique is not None:
@@ -504,7 +528,7 @@ class FavourDBManager:
     async def update_user_all_records(
         self, 
         user_id: str, 
-        favour: Optional[int] = None, 
+        favour: Optional[float] = None, 
         relationship: Optional[str] = None, 
         is_unique: Optional[bool] = None
     ) -> int:
@@ -517,7 +541,7 @@ class FavourDBManager:
             async with self.async_session() as session:
                 values = {"updated_at": datetime.now()}
                 if favour is not None:
-                    values["favour"] = max(self.min_val, min(self.max_val, favour))
+                    values["favour"] = max(self.min_val, min(self.max_val, _decimal_favour(favour)))
                 if relationship is not None:
                     values["relationship"] = relationship
                 if is_unique is not None:
@@ -763,6 +787,8 @@ class FavourDBManager:
                 all_records = list(result.scalars().all())
             
             for record in all_records:
+                if record.last_decay_date == datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat():
+                    continue
                 if mode == "linear":
                     if inactive_days is None:
                         inactive_days = 7
@@ -817,9 +843,19 @@ class FavourDBManager:
         if record.favour <= eff_floor:
             return None
         
-        new_favour = max(eff_floor, record.favour - decay_amount)
-        await self.update_favour(user_id, session_id, favour=new_favour, touch_interaction=False)
-        return new_favour
+        day = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+        # The value and settlement date commit together, including across reloads.
+        async with self.async_session() as session:
+            result = await session.execute(text(
+                "UPDATE favour_records SET favour = MAX(:floor, ROUND(favour - :amount, 2)), "
+                "last_decay_date = :day, updated_at = :now "
+                "WHERE id = :id AND favour > :floor "
+                "AND (last_decay_date IS NULL OR last_decay_date < :day) RETURNING favour"
+            ), {"floor": eff_floor, "amount": decay_amount, "day": day,
+                "now": datetime.now(), "id": record.id})
+            value = result.scalar_one_or_none()
+            await session.commit()
+            return value
 
     async def auto_backup(self) -> Optional[str]:
         """自动备份所有记录"""

@@ -254,7 +254,7 @@ class Issues32To34Tests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('function isConfigEqual(a, b)', app_js)
         self.assertIn('function syncDirtyState()', app_js)
         meta_text = (ROOT / "metadata.yaml").read_text(encoding="utf-8")
-        self.assertIn("version: v4.4.13", meta_text)
+        self.assertIn("version: v4.4.16-daily.1", meta_text)
 
     async def test_issue34_mentioned_users_favour_context(self):
         stub = self._make_plugin_stub(is_global=False)

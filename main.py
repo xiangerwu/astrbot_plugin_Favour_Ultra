@@ -1,5 +1,6 @@
 # main.py
 import re
+import math
 import json
 import traceback
 import shutil
@@ -10,6 +11,7 @@ import string
 from pathlib import Path
 from typing import Dict, List, AsyncGenerator, Optional, Tuple, Any, Set
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import asyncio
 
 from astrbot.api import logger
@@ -21,8 +23,7 @@ from astrbot.api.event import filter
 from astrbot.core.agent.message import (
     TextPart,
     Message,
-    bind_checkpoint_messages,
-    is_checkpoint_message,
+    load_messages,
 )
 from astrbot.core.utils.session_waiter import session_waiter, SessionController
 
@@ -260,8 +261,12 @@ class FavourManagerTool(Star):
         #################
 
     def _get_known_platform_ids(self) -> set:
-        """获取当前 AstrBot 实例中已加载或已观测到的适配器平台标识集合（对应 UMO 第一段）。"""
+        """取得已設定、已載入或已觀測的平台，避免暫停的平台被誤判為孤立資料。"""
         ids: set = set()
+        for platform in self.context.get_config().get("platform", []):
+            pid = str(platform.get("id") or "").strip()
+            if pid and pid != "global":
+                ids.add(pid)
         try:
             pm = getattr(self.context, "platform_manager", None)
             if pm and hasattr(pm, "get_insts"):
@@ -349,7 +354,9 @@ class FavourManagerTool(Star):
         支持线性模式和分级模式。"""
         while True:
             try:
-                await asyncio.sleep(3600)  # 每小时检查一次
+                now = datetime.now(ZoneInfo("Asia/Taipei"))
+                midnight = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=now.tzinfo)
+                await asyncio.sleep((midnight - now).total_seconds())
                 if not self.decay_enabled:
                     continue
                 
@@ -869,12 +876,11 @@ class FavourManagerTool(Star):
             history_dicts = json.loads(conversation.history)
             if not isinstance(history_dicts, list) or not history_dicts:
                 return []
-            # 过滤内部 checkpoint 消息，并用 bind_checkpoint_messages 绑定 checkpoint
-            history_dicts = [m for m in history_dicts if not is_checkpoint_message(m)]
+            # AstrBot 4.30 returns projected history; restore its turn markers.
             # 截取最近若干轮，避免超长
             if len(history_dicts) > max_turns * 2:
                 history_dicts = history_dicts[-(max_turns * 2):]
-            messages = bind_checkpoint_messages(history_dicts)
+            messages = load_messages(history_dicts)
             return messages
         except Exception as e:
             logger.warning(f"[搭话上下文] 读取会话 {session_id} 历史失败，将不带上下文搭话: {e}")
@@ -1287,7 +1293,9 @@ class FavourManagerTool(Star):
                     if field in data:
                         val = data[field]
                         if field == "favour":
-                            val = int(val)
+                            val = round(float(val), 2)
+                            if not math.isfinite(val):
+                                return jsonify({"success": False, "error": "好感度必須為有限數字"}), 400
                             val = max(self.min_favour_value, min(self.max_favour_value, val))
                         elif field == "is_unique":
                             val = bool(val)
@@ -1412,6 +1420,10 @@ class FavourManagerTool(Star):
         propagate: bool = True,
     ) -> bool:
         """写入好感度并按需双向同步到配对会话。"""
+        if favour is not None:
+            favour = round(float(favour), 2)
+            if not math.isfinite(favour):
+                raise ValueError("好感度必須為有限數字")
         ok = await self.db_manager.update_favour(
             user_id, session_id, favour=favour, relationship=relationship,
             is_unique=is_unique, touch_interaction=touch_interaction,
@@ -1965,7 +1977,7 @@ class FavourManagerTool(Star):
         for lv in self.favour_levels:
             min_val = lv.get("min", -999)
             max_val = lv.get("max", 999)
-            if min_val <= favour_value <= max_val:
+            if min_val <= favour_value < max_val + 1:
                 return str(lv.get("name", "") or "")
         # 未精确命中时取距离最近的等级名
         nearest_name = ""
@@ -2327,7 +2339,7 @@ class FavourManagerTool(Star):
             for lv in self.favour_levels:
                 min_val = lv.get("min", -999)
                 max_val = lv.get("max", 999)
-                if min_val <= current_favour <= max_val:
+                if min_val <= current_favour < max_val + 1:
                     matched = lv
                     break
             
@@ -3145,7 +3157,7 @@ class FavourManagerTool(Star):
     # ================= 2. 修改类型 =================
 
     @filter.command("修改好感度")
-    async def modify_favour(self, event: AstrMessageEvent, target: str, value: int):
+    async def modify_favour(self, event: AstrMessageEvent, target: str, value: float):
         """修改好感度: /修改好感度 @用户 50 (权限由配置控制)"""
         # 根据配置决定所需权限级别
         perm_map = {
@@ -3228,7 +3240,7 @@ class FavourManagerTool(Star):
             yield event.plain_result("解除失败，请检查日志。")
 
     @filter.command("全局修改好感度")
-    async def global_modify_favour(self, event: AstrMessageEvent, target: str, value: int):
+    async def global_modify_favour(self, event: AstrMessageEvent, target: str, value: float):
         """全局修改好感度 (Bot管理员)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
             yield event.plain_result("权限不足！仅Bot管理员可用。")

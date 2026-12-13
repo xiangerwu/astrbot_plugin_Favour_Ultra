@@ -772,7 +772,7 @@ function renderDecayTab() {
             ${uiSwitch({
               path: 'favour_decay.enabled',
               label: '启用好感度衰减',
-              desc: '开启后将按设定的周期自动检查并扣减好感'
+              desc: '台北時間每日 00:00 結算；符合未互動門檻者每日最多扣一次，重載不重複扣分'
             })}
             ${uiSelect({
               path: 'favour_decay.mode',
@@ -1609,7 +1609,7 @@ function renderDataRecords() {
           </td>
           <td>
             <input type="number" class="form-input" style="width:78px;padding:4px 6px;text-align:center" 
-              value="${r.favour}" data-id="${r.id}" data-field="favour" title="直接修改好感度">
+              step="0.01" value="${r.favour}" data-id="${r.id}" data-field="favour" title="直接修改好感度">
           </td>
           <td>
             <span contenteditable="true" class="editable-chip" data-id="${r.id}" data-field="relationship" title="点击编辑关系">
@@ -1681,7 +1681,7 @@ function bindDataRowActions() {
 
       const updates = { action: 'update', id };
       const favourInp = row.querySelector('input[data-field="favour"]');
-      if (favourInp) updates.favour = parseInt(favourInp.value) || 0;
+      if (favourInp) updates.favour = parseFloat(favourInp.value) || 0;
 
       const uniqueCb = row.querySelector('input[data-field="is_unique"]');
       if (uniqueCb) updates.is_unique = uniqueCb.checked;

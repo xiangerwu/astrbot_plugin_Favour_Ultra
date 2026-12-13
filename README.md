@@ -482,3 +482,12 @@ Bot 管理员身份沿用 AstrBot 对当前会话的判断。群主、群管理�
 <div align="center">
 如果不介意的话，可以给项目点一个 Star ⭐ 支持一下！
 </div>
+
+## Local decimal support
+
+The local 4.4.16 patch stores favour as a float with two decimal places, preserves fractional values on JSON migration and admin editing, and keeps integer-defined attitude levels continuous between their bounds. Existing SQLite INTEGER-affinity tables can store fractional values without rebuilding or rewriting existing records. GetPx uses this database as its single affection source. Existing automatic chat settings are unchanged.
+
+
+### 每日衰減補丁 v4.4.16-daily.1
+
+啟用衰減後，依台北時間每日 00:00 結算；符合原本未互動門檻者每日最多扣一次。結算日期與好感度一併寫入資料庫，重啟或重載不重複扣分，也不補扣停機期間。升級前自動備份資料庫，升級當日略過衰減，隔日開始。
