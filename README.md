@@ -3,18 +3,12 @@
 
 # 可自定义好感度系统 (Favour Ultra)
 
-[![当前版本](https://img.shields.io/badge/当前版本v4.4.16-blue?style=for-the-badge)](CHANGELOG.md)
+[![目前版本 v4.4.16-daily.2](https://img.shields.io/badge/目前版本v4.4.16--daily.2-blue?style=for-the-badge)](CHANGELOG.md)
 [![未来计划](https://img.shields.io/badge/未来计划-purple?style=for-the-badge)](#未来计划)
 [![来许愿！](https://img.shields.io/badge/来许愿！-ff69b4?style=for-the-badge)](#联系)
 
 <div align="left" style="width:70%">
 
-最新动态 (2026-11-04)
-* **修复 QQ 官方机器人私信查询好感度返回适配器名问题 (v4.4.16)**：修复官方机器人私信时框架自动注入伪 At 导致查询命令误将适配器名 `qq_official` 判定为查询目标的问题，完善系统保留字与适配器过滤黑名单
-* **修复搭话失败问题 (v4.4.14)**：修复因构造事件管线操作不规范导致消息无法发送至协议端的问题
-* **旧版共享池迁移优化与面板改进 (v4.4.13)**：自动找回升级后未带上平台名称的旧版全局好感度数据；「数据中心」新增黄色提醒框与一键跳转迁移指引；修改配置后若改回原样，自动取消「未保存改动」提示
-* **动态注入与提及感知 (v4.4.12)**：新增胶囊化动态提示词注入模板与默认关系名称；支持自动识别消息中被 `@` 提及用户的好感度与关系注入上下文（#34）；全局好感度改为 `platform:UID` 并修复全局主动搭话 UMO 拼接问题（#32）；修复 WebUI 开关关闭动画与配置同步问题（#33）
-* **自定义判定模式 (v4.4.11)**：判定模式新增 `custom`，配合 `favour_mode_custom_prompt` 可自由书写判定提示词，WebUI 选择自定义后即时展开编辑框
 * **必看！**：如果后台显示“无法识别好感度标签”，请先尝试在预设对话中添加如下内容并清空历史对话记录！（若无效请前往反馈）
 ```
 - 你好！
@@ -187,7 +181,7 @@ git clone https://github.com/nuomicici/astrbot_plugin_Favour_Ultra
 
 默认分级规则为：`90～100` 超过 1 天每次减 5、底线 80；`70～89` 超过 2 天每次减 3、底线 60；`0～69` 超过 7 天每次减 2、底线 -50。按 `min_favour` 从高到低匹配第一条命中的规则，没有命中则不衰减。默认规则只覆盖 `0～100`，若使用更大的好感度范围，请相应扩展。
 
-**触发节奏**：无互动天数是开始扣分的门槛，而非两次扣分的间隔。例如默认线性规则在超过 7 天未互动后，会每小时减 5，直到新的互动更新记录或达到底线。当前版本的分级 `floor` 用于判断是否参与衰减，单次扣分的最终截断使用 `floor_favour`；如需严格守住某个数值，请同时设置全局衰减底线。
+**触发节奏**：无互动天数是开始扣分的门槛，而非两次扣分的间隔。例如默认线性规则在超过 7 天未互动后，会每小时减 5，直到新的互动更新记录或达到底线。目前版本的分级 `floor` 用于判断是否参与衰减，单次扣分的最终截断使用 `floor_favour`；如需严格守住某个数值，请同时设置全局衰减底线。
 
 <a id="tab-active"></a>
 #### 4. 主动搭话
@@ -488,6 +482,6 @@ Bot 管理员身份沿用 AstrBot 对当前会话的判断。群主、群管理�
 The local 4.4.16 patch stores favour as a float with two decimal places, preserves fractional values on JSON migration and admin editing, and keeps integer-defined attitude levels continuous between their bounds. Existing SQLite INTEGER-affinity tables can store fractional values without rebuilding or rewriting existing records. GetPx uses this database as its single affection source. Existing automatic chat settings are unchanged.
 
 
-### 每日衰減補丁 v4.4.16-daily.1
+### 每日衰減
 
 啟用衰減後，依台北時間每日 00:00 結算；符合原本未互動門檻者每日最多扣一次。結算日期與好感度一併寫入資料庫，重啟或重載不重複扣分，也不補扣停機期間。升級前自動備份資料庫，升級當日略過衰減，隔日開始。

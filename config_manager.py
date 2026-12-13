@@ -147,8 +147,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "auto_blacklist_on_min": False,  # 好感度达到最低值时拉黑（不再监听该用户信息）
         "replies": {
             "on_trigger": "......（我不想理你了。）",
-            "on_message": "[自动回复]不想理你,{time_str}后再找我",
-            "on_query": "冷暴力呢，看什么看，{time_str}之后再找我说话"
+            "on_message": "[自動回覆] 我不想理你，{time_str}後再來找我。",
+            "on_query": "我還在生氣，看什麼看，{time_str}後再來找我說話。"
         }
     },
 

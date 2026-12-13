@@ -83,8 +83,8 @@ class FavourManagerTool(Star):
         self.cold_violence_auto_blacklist = cv_conf.get("auto_blacklist_on_min", False)
         self.cold_violence_replies = cv_conf.get("replies", {
             "on_trigger": "......（我不想理你了。）",
-            "on_message": "[自动回复]不想理你,{time_str}后再找我",
-            "on_query": "冷暴力呢，看什么看，{time_str}之后再找我说话"
+            "on_message": "[自動回覆] 我不想理你，{time_str}後再來找我。",
+            "on_query": "我還在生氣，看什麼看，{time_str}後再來找我說話。"
         })
         
         # 好感度衰减配置
@@ -1183,7 +1183,7 @@ class FavourManagerTool(Star):
                     return m.group(1).strip()
         except Exception as e:
             logger.debug(f"读取插件版本号失败: {e}")
-        return "v4.4.16"
+        return "v4.4.16-daily.2"
 
     async def _api_get_config(self):
         """GET /config → 返回当前完整配置与实际插件版本"""
@@ -2214,7 +2214,7 @@ class FavourManagerTool(Star):
         """分块发送 T2I 图片"""
         total = len(rows)
         if total == 0:
-            await event.send(event.plain_result(f"{title}\n暂无数据"))
+            await event.send(event.plain_result(f"{title}\n目前沒有資料"))
             return
 
         for i in range(0, total, chunk_size):
@@ -2231,7 +2231,7 @@ class FavourManagerTool(Star):
                 await event.send(event.image_result(url))
             except Exception as e:
                 logger.error(f"生成图片失败 (Page {page_info}): {e}")
-                await event.send(event.plain_result(f"生成图片失败，请检查日志。"))
+                await event.send(event.plain_result(f"圖片產生失敗，請查看日誌。"))
 
     def _build_mode_instruction(self) -> str:
         """根据 favour_mode 构建好感度判定模式指令（注入 system_prompt 的静态部分）。
@@ -2964,25 +2964,25 @@ class FavourManagerTool(Star):
 
     @filter.command("查询好感度", alias={'查好感度', '好感度查询', '查看好感度', '好感度'})
     async def query_favour(self, event: AstrMessageEvent, target: str = ""):
-        """查询自己或他人的好感度"""
+        """查詢自己或他人的好感度"""
         target_uid = self._get_target_uid(event, target) or str(event.get_sender_id())
         is_self_query = target_uid == str(event.get_sender_id())
         
         # 权限检查：查询他人好感度需要权限，查询自己按配置开关
         if not is_self_query:
             if not await self._check_permission(event, PermLevel.ADMIN):
-                yield event.plain_result("权限不足：查询他人好感度需要管理员及以上权限。")
+                yield event.plain_result("權限不足：查詢他人好感度需要管理員及以上權限。")
                 return
         else:
             # 自己查询自己
             is_group = bool(event.get_group_id())
             if is_group and not self.query_group_normal:
                 if not await self._check_permission(event, PermLevel.ADMIN):
-                    yield event.plain_result("群聊好感度查询已关闭，仅管理员可查询。")
+                    yield event.plain_result("群組好感度查詢已關閉，僅管理員可查詢。")
                     return
             if not is_group and not self.query_private_normal:
                 if not await self._check_permission(event, PermLevel.ADMIN):
-                    yield event.plain_result("私聊好感度查询已关闭，仅管理员可查询。")
+                    yield event.plain_result("私訊好感度查詢已關閉，僅管理員可查詢。")
                     return
         
         # 冷暴力检查：查询时返回冷暴力回复
@@ -3005,32 +3005,32 @@ class FavourManagerTool(Star):
         session_id = self._get_session_id(event, target_uid=target_uid)
         record = await self.db_manager.get_favour(target_uid, session_id)
         fav = record.favour if record else await self._get_initial_favour(event, target_uid=target_uid)
-        rel = record.relationship if record else "无"
+        rel = record.relationship if record else "無"
         uniq = " (唯一)" if record and record.is_unique else ""
         
         name = await self._get_user_display_name(event, target_uid)
         
-        msg = f"🔍 用户：{name}\n🆔 ID：{target_uid}\n❤ 好感度：{fav}\n🔗 关系：{rel}{uniq}"
+        msg = f"🔍 使用者：{name}\n🆔 ID：{target_uid}\n❤ 好感度：{fav}\n🔗 關係：{rel}{uniq}"
         yield event.plain_result(msg)
 
     @filter.command("查询当前好感度", alias={'查当前好感度', '查询本群好感度', '查本群好感度', '查群好感度', '查询群好感度', '当前好感度', '本群好感度', '群好感度'})
     async def query_current_session_favour(self, event: AstrMessageEvent, page: int = 1):
-        """查询当前会话的所有好感度记录 (支持分页)"""
+        """查詢這段對話的所有好感度紀錄 (支援分頁)"""
         # 权限检查：批量查询仅管理员可用
         #################
         if not await self._check_query_permission(event):
-            yield event.plain_result("权限不足：批量查询仅管理员可用。")
+            yield event.plain_result("權限不足：批次查詢僅管理員可用。")
             return
         #################
         if self.is_global_favour:
-            yield event.plain_result("当前为全局（适配器共享）模式，此命令显示当前适配器内所有好感度记录。请使用【查询全局好感度】查看全部。")
+            yield event.plain_result("目前使用全域模式，以下列出此平台轉接器共用的好感度紀錄。若要查看全部紀錄，請使用「查询全局好感度」。")
             
         session_id = self._get_session_id(event)
         display_sid = session_id.split(":", 1)[0] if (self.is_global_favour and session_id and ":" in session_id) else session_id
         records = await self.db_manager.get_all_in_session(display_sid)
         
         if not records:
-            yield event.plain_result("当前会话暂无好感度记录。")
+            yield event.plain_result("這段對話沒有好感度紀錄。")
             return
             
         records = await self._sort_records(event, records)
@@ -3046,29 +3046,29 @@ class FavourManagerTool(Star):
         page_records = records[start_idx:end_idx]
             
         headers = [
-            "| 用户昵称 | 用户ID | 好感度 | 关系 | 唯一 |",
+            "| 使用者暱稱 | 使用者 ID | 好感度 | 關係 | 唯一 |",
             "| :--- | :--- | :---: | :---: | :---: |"
         ]
         rows = []
         for r in page_records:
             name = self._escape_markdown(await self._get_user_display_name(event, r.user_id))
-            rel = self._escape_markdown(r.relationship or "无")
+            rel = self._escape_markdown(r.relationship or "無")
             uniq = "是" if r.is_unique else "否"
             rows.append(f"| {name} | {r.user_id} | {r.favour} | {rel} | {uniq} |")
             
-        title = f"📊 当前会话好感度列表 (SID: {self._escape_markdown(display_sid)}) - 第 {page}/{total_pages} 页"
+        title = f"📊 這段對話的好感度清單 (SID: {self._escape_markdown(display_sid)}) - 第 {page}/{total_pages} 頁"
         await self._send_chunked_t2i(event, title, headers, rows)
 
     @filter.command("查询全部好感度", alias={'查全部好感度', '查看全部好感度', '全部好感度'})
     async def query_all_sessions_favour(self, event: AstrMessageEvent):
-        """查询所有非全局会话的好感度 (仅Bot管理员)"""
+        """查詢所有非全域對話的好感度 (僅機器人管理員)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
             
         records = await self.db_manager.get_non_global_records()
         if not records:
-            yield event.plain_result("暂无非全局好感度记录。")
+            yield event.plain_result("目前沒有非全域好感度紀錄。")
             return
             
         is_current_private = not event.get_group_id()
@@ -3080,7 +3080,7 @@ class FavourManagerTool(Star):
             session_groups[r.session_id].append(r)
             
         headers = [
-            "| 用户ID | 好感度 | 关系 | 唯一 |",
+            "| 使用者 ID | 好感度 | 關係 | 唯一 |",
             "| :--- | :---: | :---: | :---: |"
         ]
         rows = []
@@ -3094,7 +3094,7 @@ class FavourManagerTool(Star):
 
             group_records = await self._sort_records(event, group_records)
             
-            rows.append(f"\n## 会话: {self._escape_markdown(str(sid))} (共 {len(group_records)} 人)")
+            rows.append(f"\n## 對話: {self._escape_markdown(str(sid))} (共 {len(group_records)} 人)")
             rows.append(headers[0])
             rows.append(headers[1])
             
@@ -3108,25 +3108,25 @@ class FavourManagerTool(Star):
                 if r is None:
                     rows.append("| ... | ... | ... | ... |")
                 else:
-                    rel = self._escape_markdown(r.relationship or "无")
+                    rel = self._escape_markdown(r.relationship or "無")
                     uniq = "是" if r.is_unique else "否"
                     rows.append(f"| {r.user_id} | {r.favour} | {rel} | {uniq} |")
         
         if hidden_private_sessions > 0:
-            rows.append(f"\n> 另有 {hidden_private_sessions} 个私聊会话的数据已隐藏（仅在私聊查询时显示）。")
+            rows.append(f"\n> 另有 {hidden_private_sessions} 筆私訊對話資料已隱藏（僅在私訊查詢時顯示）。")
             
-        await self._send_chunked_t2i(event, "📊 全部会话好感度概览", [], rows)
+        await self._send_chunked_t2i(event, "📊 全部對話好感度總覽", [], rows)
 
     @filter.command("查询全局好感度", alias={'全局好感度', '查全局好感度', '查看全局好感度', '全局好感度查询'})
     async def query_global_favour(self, event: AstrMessageEvent, page: int = 1):
-        """查询全局模式下的好感度 (仅Bot管理员，支持分页)"""
+        """查詢全域模式下的好感度 (僅機器人管理員，支援分頁)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
             
         records = await self.db_manager.get_global_records()
         if not records:
-            yield event.plain_result("暂无全局好感度记录。")
+            yield event.plain_result("目前沒有全域好感度紀錄。")
             return
             
         records = await self._sort_records(event, records)
@@ -3142,23 +3142,23 @@ class FavourManagerTool(Star):
         page_records = records[start_idx:end_idx]
             
         headers = [
-            "| 用户ID | 好感度 | 关系 | 唯一 |",
+            "| 使用者 ID | 好感度 | 關係 | 唯一 |",
             "| :--- | :---: | :---: | :---: |"
         ]
         rows = []
         for r in page_records:
-            rel = self._escape_markdown(r.relationship or "无")
+            rel = self._escape_markdown(r.relationship or "無")
             uniq = "是" if r.is_unique else "否"
             rows.append(f"| {r.user_id} | {r.favour} | {rel} | {uniq} |")
             
-        title = f"📊 全局好感度记录 - 第 {page}/{total_pages} 页"
+        title = f"📊 全域好感度紀錄 - 第 {page}/{total_pages} 頁"
         await self._send_chunked_t2i(event, title, headers, rows)
 
     # ================= 2. 修改类型 =================
 
     @filter.command("修改好感度")
     async def modify_favour(self, event: AstrMessageEvent, target: str, value: float):
-        """修改好感度: /修改好感度 @用户 50 (权限由配置控制)"""
+        """修改好感度: /修改好感度 @使用者 50 (權限由設定控制)"""
         # 根据配置决定所需权限级别
         perm_map = {
             "superuser": PermLevel.SUPERUSER,
@@ -3167,13 +3167,13 @@ class FavourManagerTool(Star):
         }
         required_perm = perm_map.get(self.modify_favour_permission, PermLevel.ADMIN)
         if not await self._check_permission(event, required_perm):
-            perm_names = {"superuser": "Bot管理员", "owner": "群主", "admin": "管理员"}
-            yield event.plain_result(f"权限不足！需要{perm_names.get(self.modify_favour_permission, '管理员')}及以上权限。")
+            perm_names = {"superuser": "機器人管理員", "owner": "群組擁有者", "admin": "管理員"}
+            yield event.plain_result(f"權限不足！需要{perm_names.get(self.modify_favour_permission, '管理員')}及以上權限。")
             return
             
         uid = self._get_target_uid(event, target)
         if not uid:
-            yield event.plain_result("未找到用户，请使用 @ 或输入 ID。")
+            yield event.plain_result("找不到使用者，請使用 @ 或輸入 ID。")
             return
             
         session_id = self._get_session_id(event, target_uid=uid)
@@ -3186,64 +3186,64 @@ class FavourManagerTool(Star):
             logger.debug(f"[修改好感度] 操作者={event.get_sender_id()}，目标={uid}，会话={session_id}，输入值={orig_value}，实际={clamped_value}")
             if orig_value != clamped_value:
                 yield event.plain_result(
-                    f"⚠️ 输入值 {orig_value} 超出允许范围 [{self.min_favour_value}, {self.max_favour_value}]，"
-                    f"已调整为 {clamped_value}。"
+                    f"⚠️ 輸入值 {orig_value} 超出允許範圍 [{self.min_favour_value}, {self.max_favour_value}]，"
+                    f"已調整為 {clamped_value}。"
                 )
             else:
-                yield event.plain_result(f"已将用户 {uid} 的好感度修改为 {clamped_value}。")
+                yield event.plain_result(f"已將使用者 {uid} 的好感度修改為 {clamped_value}。")
             logger.info(f"管理员 {event.get_sender_id()} 修改用户 {uid} 好感度为 {clamped_value}（输入 {orig_value}）")
         except Exception as e:
             logger.error(f"修改好感度失败: {e}")
-            yield event.plain_result("修改失败，请检查日志。")
+            yield event.plain_result("修改失敗，請查看日誌。")
 
     @filter.command("修改关系")
     async def modify_relationship(self, event: AstrMessageEvent, target: str, rel_name: str, is_unique: int = 0):
-        """修改关系: /修改关系 @用户 挚友 [1/0] (群主)，is_unique 默认为 0（非唯一）"""
+        """修改關係: /修改关系 @使用者 摯友 [1/0] (群組擁有者)，is_unique 預設為 0（非唯一）"""
         if not await self._check_permission(event, PermLevel.OWNER):
-            yield event.plain_result("权限不足！需要群主权限。")
+            yield event.plain_result("權限不足！需要群組擁有者權限。")
             return
             
         uid = self._get_target_uid(event, target)
         if not uid:
-            yield event.plain_result("未找到用户。")
+            yield event.plain_result("找不到使用者。")
             return
             
         session_id = self._get_session_id(event, target_uid=uid)
         unique_bool = bool(is_unique)
         try:
             await self._write_favour(uid, session_id, relationship=rel_name, is_unique=unique_bool)
-            yield event.plain_result(f"已更新用户 {uid} 关系为 {rel_name} (唯一: {unique_bool})。")
+            yield event.plain_result(f"已更新使用者 {uid} 關係為 {rel_name} (唯一: {unique_bool})。")
             logger.info(f"管理员 {event.get_sender_id()} 修改用户 {uid} 关系为 {rel_name}")
         except Exception as e:
             logger.error(f"修改关系失败: {e}")
-            yield event.plain_result("修改失败，请检查日志。")
+            yield event.plain_result("修改失敗，請查看日誌。")
 
     @filter.command("解除关系")
     async def clear_relationship(self, event: AstrMessageEvent, target: str):
-        """解除关系: /解除关系 @用户 (群主)"""
+        """解除關係: /解除关系 @使用者 (群組擁有者)"""
         if not await self._check_permission(event, PermLevel.OWNER):
-            yield event.plain_result("权限不足！需要群主权限。")
+            yield event.plain_result("權限不足！需要群組擁有者權限。")
             return
             
         uid = self._get_target_uid(event, target)
         if not uid:
-            yield event.plain_result("未找到用户。")
+            yield event.plain_result("找不到使用者。")
             return
             
         session_id = self._get_session_id(event, target_uid=uid)
         try:
             await self._write_favour(uid, session_id, relationship="", is_unique=False)
-            yield event.plain_result(f"已解除用户 {uid} 的所有关系。")
+            yield event.plain_result(f"已解除使用者 {uid} 的所有關係。")
             logger.info(f"管理员 {event.get_sender_id()} 解除用户 {uid} 关系")
         except Exception as e:
             logger.error(f"解除关系失败: {e}")
-            yield event.plain_result("解除失败，请检查日志。")
+            yield event.plain_result("解除失敗，請查看日誌。")
 
     @filter.command("全局修改好感度")
     async def global_modify_favour(self, event: AstrMessageEvent, target: str, value: float):
-        """全局修改好感度 (Bot管理员)"""
+        """全域修改好感度 (機器人管理員)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
         
         uid = self._get_target_uid(event, target)
@@ -3256,21 +3256,21 @@ class FavourManagerTool(Star):
             logger.debug(f"[全局修改好感度] 操作者={event.get_sender_id()}，目标={uid}，输入值={orig_value}，实际={clamped_value}，影响记录数={count}")
             if orig_value != clamped_value:
                 yield event.plain_result(
-                    f"⚠️ 输入值 {orig_value} 超出允许范围 [{self.min_favour_value}, {self.max_favour_value}]，"
-                    f"已调整为 {clamped_value}（共 {count} 条记录）。"
+                    f"⚠️ 輸入值 {orig_value} 超出允許範圍 [{self.min_favour_value}, {self.max_favour_value}]，"
+                    f"已調整為 {clamped_value}（共 {count} 筆紀錄）。"
                 )
             else:
-                yield event.plain_result(f"已更新用户 {uid} 在所有会话中的好感度为 {clamped_value} (共 {count} 条记录)。")
+                yield event.plain_result(f"已更新使用者 {uid} 在所有對話中的好感度為 {clamped_value} (共 {count} 筆紀錄)。")
             logger.info(f"Bot管理员 {event.get_sender_id()} 全局修改用户 {uid} 好感度为 {clamped_value}（输入 {orig_value}）")
         except Exception as e:
             logger.error(f"全局修改好感度失败: {e}")
-            yield event.plain_result("修改失败，请检查日志。")
+            yield event.plain_result("修改失敗，請查看日誌。")
 
     @filter.command("全局修改关系")
     async def global_modify_rel(self, event: AstrMessageEvent, target: str, rel_name: str, is_unique: int = 0):
-        """全局修改关系 (Bot管理员)，is_unique 默认为 0（非唯一）"""
+        """全域修改關係 (機器人管理員)，is_unique 預設為 0（非唯一）"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
         
         uid = self._get_target_uid(event, target)
@@ -3278,17 +3278,17 @@ class FavourManagerTool(Star):
         
         try:
             count = await self.db_manager.update_user_all_records(uid, relationship=rel_name, is_unique=bool(is_unique))
-            yield event.plain_result(f"已更新用户 {uid} 在所有会话中的关系为 {rel_name} (共 {count} 条记录)。")
+            yield event.plain_result(f"已更新使用者 {uid} 在所有對話中的關係為 {rel_name} (共 {count} 筆紀錄)。")
             logger.info(f"Bot管理员 {event.get_sender_id()} 全局修改用户 {uid} 关系为 {rel_name}")
         except Exception as e:
             logger.error(f"全局修改关系失败: {e}")
-            yield event.plain_result("修改失败，请检查日志。")
+            yield event.plain_result("修改失敗，請查看日誌。")
 
     @filter.command("全局解除关系")
     async def global_clear_rel(self, event: AstrMessageEvent, target: str):
-        """全局解除关系 (Bot管理员)"""
+        """全域解除關係 (機器人管理員)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
         
         uid = self._get_target_uid(event, target)
@@ -3296,25 +3296,25 @@ class FavourManagerTool(Star):
         
         try:
             count = await self.db_manager.update_user_all_records(uid, relationship="", is_unique=False)
-            yield event.plain_result(f"已解除用户 {uid} 在所有会话中的关系 (共 {count} 条记录)。")
+            yield event.plain_result(f"已解除使用者 {uid} 在所有對話中的關係 (共 {count} 筆紀錄)。")
             logger.info(f"Bot管理员 {event.get_sender_id()} 全局解除用户 {uid} 关系")
         except Exception as e:
             logger.error(f"全局解除关系失败: {e}")
-            yield event.plain_result("解除失败，请检查日志。")
+            yield event.plain_result("解除失敗，請查看日誌。")
 
     @filter.command("跨会话修改")
     async def cross_session_modify(self, event: AstrMessageEvent, target_sid: str, operation: str, target_uid: str, arg1: str = "", arg2: str = ""):
-        """跨会话修改数据 (Bot管理员)"""
+        """跨對話修改資料 (機器人管理員)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
 
         if not target_sid or not operation or not target_uid:
-             yield event.plain_result("参数错误。请查看帮助。")
+             yield event.plain_result("參數錯誤。請使用「好感度指令帮助」查看用法。")
              return
 
         if not is_valid_userid(target_uid):
-             yield event.plain_result(f"用户ID {target_uid} 格式无效。")
+             yield event.plain_result(f"使用者 ID {target_uid} 格式無效。")
              return
 
         try:
@@ -3325,49 +3325,49 @@ class FavourManagerTool(Star):
                 await self._write_favour(target_uid, target_sid, favour=clamped_val)
                 if orig_val != clamped_val:
                     yield event.plain_result(
-                        f"⚠️ 输入值 {orig_val} 超出允许范围 [{self.min_favour_value}, {self.max_favour_value}]，"
-                        f"已调整为 {clamped_val}（会话 {target_sid}）。"
+                        f"⚠️ 輸入值 {orig_val} 超出允許範圍 [{self.min_favour_value}, {self.max_favour_value}]，"
+                        f"已調整為 {clamped_val}（對話 {target_sid}）。"
                     )
                 else:
-                    yield event.plain_result(f"已将会话 {target_sid} 中用户 {target_uid} 的好感度修改为 {clamped_val}。")
+                    yield event.plain_result(f"已將對話 {target_sid} 中使用者 {target_uid} 的好感度修改為 {clamped_val}。")
                 logger.info(f"Bot管理员 {event.get_sender_id()} 跨会话修改 {target_sid} 用户 {target_uid} 好感度为 {clamped_val}（输入 {orig_val}）")
 
             elif operation == "修改关系":
                 if not arg1:
-                    yield event.plain_result("缺少关系名称。")
+                    yield event.plain_result("缺少關係名稱。")
                     return
                 rel_name = arg1
                 is_unique = bool(int(arg2)) if arg2.isdigit() else False
                 await self._write_favour(target_uid, target_sid, relationship=rel_name, is_unique=is_unique)
-                yield event.plain_result(f"已更新会话 {target_sid} 中用户 {target_uid} 的关系为 {rel_name} (唯一: {is_unique})。")
+                yield event.plain_result(f"已更新對話 {target_sid} 中使用者 {target_uid} 的關係為 {rel_name} (唯一: {is_unique})。")
                 logger.info(f"Bot管理员 {event.get_sender_id()} 跨会话修改 {target_sid} 用户 {target_uid} 关系为 {rel_name}")
 
             elif operation == "解除关系":
                 await self._write_favour(target_uid, target_sid, relationship="", is_unique=False)
-                yield event.plain_result(f"已解除会话 {target_sid} 中用户 {target_uid} 的所有关系。")
+                yield event.plain_result(f"已解除對話 {target_sid} 中使用者 {target_uid} 的所有關係。")
                 logger.info(f"Bot管理员 {event.get_sender_id()} 跨会话解除 {target_sid} 用户 {target_uid} 关系")
 
             else:
-                yield event.plain_result(f"未知操作: {operation}。支持的操作: 修改好感度, 修改关系, 解除关系")
+                yield event.plain_result(f"未知的操作「{operation}」。請使用「修改好感度」、「修改关系」或「解除关系」。")
         except Exception as e:
             logger.error(f"跨会话修改失败: {e}")
-            yield event.plain_result("操作失败，请检查日志。")
+            yield event.plain_result("操作失敗，請查看日誌。")
 
     # ================= 3. 清空类型 =================
 
     @filter.command("清空好感度")
     async def clear_user_favour(self, event: AstrMessageEvent, target: str):
-        """清空指定用户好感度 (群主)"""
+        """清空指定使用者好感度 (群組擁有者)"""
         if not await self._check_permission(event, PermLevel.OWNER):
-            yield event.plain_result("权限不足！需要群主及以上权限。")
+            yield event.plain_result("權限不足！需要群組擁有者及以上權限。")
             return
             
         uid = self._get_target_uid(event, target)
         if not uid:
-            yield event.plain_result("未找到用户，请使用 @ 或输入 ID。")
+            yield event.plain_result("找不到使用者，請使用 @ 或輸入 ID。")
             return
             
-        yield event.plain_result(f"⚠️ 警告：即将清空用户 {uid} 在当前会话的好感度数据。\n请在 30 秒内回复「确认清空」以继续，回复其他内容取消。")
+        yield event.plain_result(f"⚠️ 警告：即將清空使用者 {uid} 在這段對話的好感度資料。\n請在 30 秒內回覆「确认清空」以繼續，回覆其他內容即可取消。")
         
         @session_waiter(timeout=30, record_history_chains=False)
         async def confirm_waiter(controller: SessionController, evt: AstrMessageEvent):
@@ -3378,10 +3378,10 @@ class FavourManagerTool(Star):
                     backup_file = await self.db_manager.backup_data([record], f"backup_user_{uid}_{sid}")
                     await self.db_manager.delete_favour(uid, sid)
                     await self._propagate_favour_sync(uid, sid, delete=True)
-                    await evt.send(evt.plain_result(f"✅ 已清空用户 {uid} 的好感度数据。"))
+                    await evt.send(evt.plain_result(f"✅ 已清空使用者 {uid} 的好感度資料。"))
                     logger.info(f"管理员 {evt.get_sender_id()} 清空了用户 {uid} 在会话 {sid} 的好感度\n备份文件已保存至: {backup_file}")
                 else:
-                    await evt.send(evt.plain_result("该用户在当前会话无好感度记录。"))
+                    await evt.send(evt.plain_result("這位使用者在這段對話沒有好感度紀錄。"))
             else:
                 await evt.send(evt.plain_result("已取消清空操作。"))
             controller.stop()
@@ -3389,20 +3389,20 @@ class FavourManagerTool(Star):
         try:
             await confirm_waiter(event)
         except TimeoutError:
-            yield event.plain_result("操作超时，已取消清空。")
+            yield event.plain_result("操作逾時，已取消清空。")
         finally:
             event.stop_event()
 
     @filter.command("清空当前好感度")
     async def clear_current_favour(self, event: AstrMessageEvent):
-        """清空当前会话好感度 (群主)"""
+        """清空這段對話的好感度 (群組擁有者)"""
         if not await self._check_permission(event, PermLevel.OWNER):
-            yield event.plain_result("权限不足！需要群主及以上权限。")
+            yield event.plain_result("權限不足！需要群組擁有者及以上權限。")
             return
             
         raw_sid = self._get_session_id(event)
         sid = raw_sid.split(":", 1)[0] if (self.is_global_favour and raw_sid and ":" in raw_sid) else raw_sid
-        yield event.plain_result(f"⚠️ 警告：即将清空当前会话 ({sid}) 的所有好感度数据。\n请在 30 秒内回复「确认清空」以继续，回复其他内容取消。")
+        yield event.plain_result(f"⚠️ 警告：即將清空這段對話 ({sid}) 的所有好感度資料。\n請在 30 秒內回覆「确认清空」以繼續，回覆其他內容即可取消。")
         
         @session_waiter(timeout=30, record_history_chains=False)
         async def confirm_waiter(controller: SessionController, evt: AstrMessageEvent):
@@ -3411,10 +3411,10 @@ class FavourManagerTool(Star):
                 if records:
                     backup_file = await self.db_manager.backup_data(records, f"backup_session_{sid}")
                     await self.db_manager.clear_session(sid)
-                    await evt.send(evt.plain_result(f"✅ 已清空当前会话的所有好感度数据。"))
+                    await evt.send(evt.plain_result(f"✅ 已清空這段對話的所有好感度資料。"))
                     logger.info(f"管理员 {evt.get_sender_id()} 清空了会话 {sid} 的所有好感度\n备份文件已保存至: {backup_file}")
                 else:
-                    await evt.send(evt.plain_result("当前会话无好感度记录。"))
+                    await evt.send(evt.plain_result("這段對話沒有好感度紀錄。"))
             else:
                 await evt.send(evt.plain_result("已取消清空操作。"))
             controller.stop()
@@ -3422,18 +3422,18 @@ class FavourManagerTool(Star):
         try:
             await confirm_waiter(event)
         except TimeoutError:
-            yield event.plain_result("操作超时，已取消清空。")
+            yield event.plain_result("操作逾時，已取消清空。")
         finally:
             event.stop_event()
 
     @filter.command("清空全局好感度")
     async def clear_all_favour(self, event: AstrMessageEvent):
-        """清空所有好感度 (Bot管理员)"""
+        """清空所有好感度 (機器人管理員)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
             
-        yield event.plain_result(f"🚨 极度危险：即将清空数据库中【所有】好感度数据！\n请在 30 秒内回复「确认清空所有数据」以继续，回复其他内容取消。")
+        yield event.plain_result(f"🚨 重大警告：即將清空資料庫中【所有】好感度資料！\n請在 30 秒內回覆「确认清空所有数据」以繼續，回覆其他內容即可取消。")
         
         @session_waiter(timeout=30, record_history_chains=False)
         async def confirm_waiter(controller: SessionController, evt: AstrMessageEvent):
@@ -3442,10 +3442,10 @@ class FavourManagerTool(Star):
                 if records:
                     backup_file = await self.db_manager.backup_data(records, "backup_all_database")
                     await self.db_manager.clear_all()
-                    await evt.send(evt.plain_result(f"✅ 已清空所有好感度数据。"))
+                    await evt.send(evt.plain_result(f"✅ 已清空所有好感度資料。"))
                     logger.warning(f"Bot管理员 {evt.get_sender_id()} 清空了所有好感度数据！\n备份文件已保存至: {backup_file}")
                 else:
-                    await evt.send(evt.plain_result("数据库中无好感度记录。"))
+                    await evt.send(evt.plain_result("資料庫中無好感度紀錄。"))
             else:
                 await evt.send(evt.plain_result("已取消清空操作。"))
             controller.stop()
@@ -3453,7 +3453,7 @@ class FavourManagerTool(Star):
         try:
             await confirm_waiter(event)
         except TimeoutError:
-            yield event.plain_result("操作超时，已取消清空。")
+            yield event.plain_result("操作逾時，已取消清空。")
         finally:
             event.stop_event()
 
@@ -3461,14 +3461,14 @@ class FavourManagerTool(Star):
     
     @filter.command("取消冷暴力", alias={'解除冷暴力'})
     async def cancel_cold_violence(self, event: AstrMessageEvent, target: str = ""):
-        """取消指定用户的冷暴力状态 (仅Bot管理员)"""
+        """取消指定使用者的冷暴力狀態 (僅機器人管理員)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
         
         target_uid = self._get_target_uid(event, target)
         if not target_uid:
-            yield event.plain_result("未找到目标用户，请使用 @ 或输入用户ID。")
+            yield event.plain_result("找不到指定的使用者，請使用 @ 或輸入使用者 ID。")
             return
         
         session_id = self._get_session_id(event)
@@ -3495,36 +3495,36 @@ class FavourManagerTool(Star):
                 removed.append(f"auto_blacklist:{key}")
         
         if removed:
-            yield event.plain_result(f"✅ 已取消用户 {target_uid} 的冷暴力状态（共 {len(removed)} 条）。")
+            yield event.plain_result(f"✅ 已取消使用者 {target_uid} 的冷暴力狀態（共 {len(removed)} 筆）。")
             logger.info(f"Bot管理员 {event.get_sender_id()} 取消了用户 {target_uid} 的冷暴力状态")
         else:
-            yield event.plain_result(f"用户 {target_uid} 当前不在冷暴力状态中。")
+            yield event.plain_result(f"使用者 {target_uid} 目前不在冷暴力狀態中。")
 
     @filter.command("查看冷暴力列表", alias={'冷暴力列表', '查询冷暴力'})
     async def list_cold_violence(self, event: AstrMessageEvent):
-        """查看当前处于冷暴力状态的用户列表 (仅Bot管理员)"""
+        """查看目前處於冷暴力狀態的使用者清單 (僅機器人管理員)"""
         if not await self._check_permission(event, PermLevel.SUPERUSER):
-            yield event.plain_result("权限不足！仅Bot管理员可用。")
+            yield event.plain_result("權限不足！只有機器人管理員能使用此指令。")
             return
         
         if not self.cold_violence_users and not self.auto_blacklisted:
-            yield event.plain_result("当前没有处于冷暴力或自动拉黑状态的用户。")
+            yield event.plain_result("目前沒有處於冷暴力或自動封鎖狀態的使用者。")
             return
         
-        lines = ["🧊 冷暴力/拉黑状态列表", ""]
+        lines = ["🧊 冷暴力/封鎖狀態清單", ""]
         
         if self.cold_violence_users:
             lines.append("--- 冷暴力中 ---")
             for cv_key, expiry in self.cold_violence_users.items():
                 remaining = expiry - datetime.now()
                 if remaining.total_seconds() > 0:
-                    time_str = f"{int(remaining.total_seconds() // 60)}分后解除"
+                    time_str = f"{int(remaining.total_seconds() // 60)}分鐘後解除"
                 else:
-                    time_str = "即将解除"
+                    time_str = "即將解除"
                 lines.append(f"  {cv_key} → {time_str}")
         
         if self.auto_blacklisted:
-            lines.append("\n--- 自动拉黑 ---")
+            lines.append("\n--- 自動封鎖 ---")
             for key in self.auto_blacklisted:
                 lines.append(f"  {key}")
         
@@ -3534,83 +3534,83 @@ class FavourManagerTool(Star):
 
     @filter.command("好感度帮助", alias={'查看好感度帮助'})
     async def help_menu(self, event: AstrMessageEvent):
-        """显示可用命令菜单"""
+        """顯示可用指令選單"""
         is_superuser = await self._check_permission(event, PermLevel.SUPERUSER)
         is_owner = await self._check_permission(event, PermLevel.OWNER)
         is_admin = await self._check_permission(event, PermLevel.ADMIN)
         
         # 根据配置确定修改好感度所需权限
         perm_map = {"superuser": PermLevel.SUPERUSER, "owner": PermLevel.OWNER, "admin": PermLevel.ADMIN}
-        perm_names = {"superuser": "Bot管理员", "owner": "群主", "admin": "管理员"}
+        perm_names = {"superuser": "機器人管理員", "owner": "群組擁有者", "admin": "管理員"}
         required_perm = perm_map.get(self.modify_favour_permission, PermLevel.ADMIN)
         can_modify = await self._check_permission(event, required_perm)
-        modify_perm_name = perm_names.get(self.modify_favour_permission, "管理员")
+        modify_perm_name = perm_names.get(self.modify_favour_permission, "管理員")
         
-        msg = ["⭐ 好感度插件命令菜单 ⭐"]
+        msg = ["⭐ 好感度外掛指令選單 ⭐"]
         
-        msg.append("\n[通用命令]")
-        msg.append("- 查询好感度 [@用户]")
-        msg.append("- 查询当前好感度 [页码]")
+        msg.append("\n[通用指令]")
+        msg.append("- 查询好感度 [@使用者]")
+        msg.append("- 查询当前好感度 [頁碼]")
         msg.append("- 好感度指令帮助")
         
         if can_modify or is_superuser:
-            msg.append(f"\n[{modify_perm_name}命令]")
-            msg.append("- 修改好感度 @用户 <数值>")
+            msg.append(f"\n[{modify_perm_name}指令]")
+            msg.append("- 修改好感度 @使用者 <數值>")
         
         if is_owner or is_superuser:
-            msg.append("\n[群主命令]")
-            msg.append("- 修改关系 @用户 <关系名> <1/0>")
-            msg.append("- 解除关系 @用户")
-            msg.append("- 清空好感度 @用户")
+            msg.append("\n[群組擁有者指令]")
+            msg.append("- 修改关系 @使用者 <關係名> <1/0>")
+            msg.append("- 解除关系 @使用者")
+            msg.append("- 清空好感度 @使用者")
             msg.append("- 清空当前好感度")
             
         if is_superuser:
-            msg.append("\n[Bot管理员命令]")
+            msg.append("\n[機器人管理員指令]")
             msg.append("- 查询全部好感度")
-            msg.append("- 查询全局好感度 [页码]")
-            msg.append("- 全局修改好感度 @用户 <数值>")
-            msg.append("- 全局修改关系 @用户 <关系名> <1/0>")
-            msg.append("- 全局解除关系 @用户")
+            msg.append("- 查询全局好感度 [頁碼]")
+            msg.append("- 全局修改好感度 @使用者 <數值>")
+            msg.append("- 全局修改关系 @使用者 <關係名> <1/0>")
+            msg.append("- 全局解除关系 @使用者")
             msg.append("- 跨会话修改 <sid> <操作> ...")
             msg.append("- 清空全局好感度")
-            msg.append("- 取消冷暴力 [@用户]")
+            msg.append("- 取消冷暴力 [@使用者]")
             msg.append("- 查看冷暴力列表")
             
         yield event.plain_result("\n".join(msg))
 
     @filter.command("好感度指令帮助")
     async def help_usage(self, event: AstrMessageEvent):
-        """显示详细指令用法"""
-        perm_names = {"superuser": "Bot管理员", "owner": "群主", "admin": "管理员"}
-        modify_name = perm_names.get(self.modify_favour_permission, "管理员")
-        msg = f"""⭐ 好感度指令用法示例 ⭐
+        """顯示詳細指令用法"""
+        perm_names = {"superuser": "機器人管理員", "owner": "群組擁有者", "admin": "管理員"}
+        modify_name = perm_names.get(self.modify_favour_permission, "管理員")
+        msg = f"""⭐ 好感度指令用法範例 ⭐
 
-1. 查询好感度
-   用法: /查询好感度 [@用户]
-   示例: /查询好感度 @糯米茨
-   用法: /查询当前好感度 [页码]
-   示例: /查询当前好感度 2
+1. 查詢好感度
+   用法: /查询好感度 [@使用者]
+   範例: /查询好感度 @糯米茨
+   用法: /查询当前好感度 [頁碼]
+   範例: /查询当前好感度 2
 
 2. 修改好感度 ({modify_name})
-   用法: /修改好感度 @用户 <数值>
-   示例: /修改好感度 @糯米茨 60
+   用法: /修改好感度 @使用者 <數值>
+   範例: /修改好感度 @糯米茨 60
 
-3. 修改关系 (群主)
-   用法: /修改关系 @用户 <关系名> <1/0>
-   说明: 1代表唯一关系(如恋人)，0代表不唯一(如朋友)
-   示例: /修改关系 @糯米茨 挚友 0
+3. 修改關係 (群組擁有者)
+   用法: /修改关系 @使用者 <關係名> <1/0>
+   說明: 1 代表唯一關係（如戀人），0 代表非唯一關係（如朋友）
+   範例: /修改关系 @糯米茨 摯友 0
 
-4. 清空操作 (群主/Bot管理员)
-   用法: /清空好感度 @用户
+4. 清空操作 (群組擁有者/機器人管理員)
+   用法: /清空好感度 @使用者
    用法: /清空当前好感度
    用法: /清空全局好感度
-   说明: 清空操作需要二次确认，并会自动备份数据。
+   說明: 清空操作需要再次確認，系統會自動備份資料。
 
-5. 全局操作 (Bot管理员)
-   示例: /全局修改好感度 @糯米茨 100
-   说明: 将修改该用户在所有群/私聊中的数据。
+5. 全域操作 (機器人管理員)
+   範例: /全局修改好感度 @糯米茨 100
+   說明: 將修改這位使用者在所有群組與私訊中的資料。
 
-6. 跨会话修改 (Bot管理员)
-   示例: /跨会话修改 group:123456 修改好感度 10001 50
+6. 跨對話修改 (機器人管理員)
+   範例: /跨会话修改 group:123456 修改好感度 10001 50
 """
         yield event.plain_result(msg)

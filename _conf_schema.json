@@ -1,165 +1,165 @@
 {
   "_upgrade_notice": {
-    "description": "版本升级通知",
+    "description": "版本升級通知",
     "type": "text",
-    "default": "本插件已升级至新版！所有配置已迁移至 WebUI 的「插件管理 → 插件详情 → Pages → 配置中心」。当前页面（旧版配置）仅用于数据迁移，修改无效。请前往 Pages 配置中心进行所有设置。",
+    "default": "所有設定已移至 WebUI 的「外掛管理 → 外掛詳細資訊 → Pages → 設定中心」。此頁僅供移轉舊版資料，在這裡修改設定不會生效。",
     "obvious_hint": true,
-    "hint": "本字段仅供展示，修改不会生效。"
+    "hint": "此欄位僅供顯示，修改後不會生效。"
   },
   "_rollback_url": {
-    "description": "旧版回退地址（如新版运行出错可手动安装旧版）",
+    "description": "舊版下載網址（可手動還原舊版）",
     "type": "string",
     "default": "https://github.com/nuomicici/astrbot_plugin_Favour_Ultra/tree/older",
     "obvious_hint": true,
-    "hint": "如果新版插件出现错误，可以前往此 GitHub 分支下载旧版本手动回退。删除新版本点击插件页面右下角加号安装即可。"
+    "hint": "若新版執行時發生錯誤，可從此 GitHub 分支下載舊版。移除新版後，點選外掛頁面右下角的加號，手動安裝舊版。"
   },
    "_up_notice": {
-    "description": "配置文件目录",
+    "description": "設定檔目錄",
     "type": "text",
-    "default": "配置文件保存于\"/data/plugin_data/astrbot_plugin_favour_ultra/\"，默认配置位于\"data/plugins/astrbot_plugin_Favour_Ultra/config_manager.py\"",
+    "default": "設定檔位於 /data/plugin_data/astrbot_plugin_favour_ultra/，預設值請參閱 data/plugins/astrbot_plugin_Favour_Ultra/config_manager.py。",
     "obvious_hint": true,
-    "hint": "旧版本分级规则失效，请务必前往配置页查看是否需要更改！"
+    "hint": "舊版分級規則已失效，請前往設定中心確認是否需要調整。"
   },
   "favour_mode": {
-    "description": "【旧版迁移兼容】好感度判定模式 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】好感度判定模式（在此修改不會生效）",
     "type": "string",
     "default": "galgame",
     "options": ["galgame", "realistic", "custom"],
-    "hint": "旧版配置项，仅供插件升级时迁移使用。实际配置请前往「插件管理 → 插件详情 → Pages → 配置中心」。"
+    "hint": "升級時會移轉舊版設定。請前往「外掛管理 → 外掛詳細資訊 → Pages → 設定中心」修改設定。"
   },
   "is_global_favour": {
-    "description": "【旧版迁移兼容】全局好感度 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】全域好感度（在此修改不會生效）",
     "type": "bool",
     "default": false,
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。"
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。"
   },
   "group_sort_by": {
-    "description": "【旧版迁移兼容】排序方式 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】排序方式（在此修改不會生效）",
     "type": "string",
     "default": "default",
     "options": ["default", "favour", "nickname", "userid"],
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。"
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。"
   },
   "enable_cold_violence": {
-    "description": "【旧版迁移兼容】启用冷暴力 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】啟用冷暴力（在此修改不會生效）",
     "type": "bool",
     "default": true,
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。"
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。"
   },
   "enable_relationship_table": {
-    "description": "【旧版迁移兼容】注入关系表 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】注入關係表（在此修改不會生效）",
     "type": "bool",
     "default": true,
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。"
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。"
   },
   "min_favour_value": {
-    "description": "【旧版迁移兼容】好感度下限 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】好感度下限（在此修改不會生效）",
     "type": "int",
     "default": -100,
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。"
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。"
   },
   "max_favour_value": {
-    "description": "【旧版迁移兼容】好感度上限 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】好感度上限（在此修改不會生效）",
     "type": "int",
     "default": 100,
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。"
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。"
   },
   "default_favour": {
-    "description": "【旧版迁移兼容】初始好感度 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】初始好感度（在此修改不會生效）",
     "type": "int",
     "default": 0,
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。"
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。"
   },
   "advanced_config": {
-    "description": "【旧版迁移兼容】高级配置 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】進階設定（在此修改不會生效）",
     "type": "object",
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。",
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。",
     "items": {
       "admin_default_favour": {
-        "description": "【旧版迁移兼容】管理员初始好感度",
+        "description": "【舊版設定移轉】管理員初始好感度",
         "type": "int",
         "default": 50
       },
       "favour_envoys": {
-        "description": "【旧版迁移兼容】好感度特使ID列表",
+        "description": "【舊版設定移轉】好感度特使 ID 清單",
         "type": "list",
         "default": []
       },
       "favour_increase_min": {
-        "description": "【旧版迁移兼容】上升最小值",
+        "description": "【舊版設定移轉】上升最小值",
         "type": "int",
         "default": 1
       },
       "favour_increase_max": {
-        "description": "【旧版迁移兼容】上升最大值",
+        "description": "【舊版設定移轉】上升最大值",
         "type": "int",
         "default": 3
       },
       "favour_decrease_min": {
-        "description": "【旧版迁移兼容】下降最小值",
+        "description": "【舊版設定移轉】下降最小值",
         "type": "int",
         "default": 1
       },
       "favour_decrease_max": {
-        "description": "【旧版迁移兼容】下降最大值",
+        "description": "【舊版設定移轉】下降最大值",
         "type": "int",
         "default": 5
       },
       "level_threshold": {
-        "description": "【旧版迁移兼容】群等级阈值",
+        "description": "【舊版設定移轉】群組等級門檻",
         "type": "int",
         "default": 50
       },
       "blocked_sessions": {
-        "description": "【旧版迁移兼容】会话黑名单",
+        "description": "【舊版設定移轉】對話黑名單",
         "type": "list",
         "default": []
       },
       "allowed_sessions": {
-        "description": "【旧版迁移兼容】会话白名单",
+        "description": "【舊版設定移轉】對話白名單",
         "type": "list",
         "default": []
       }
     }
   },
   "cold_violence_config": {
-    "description": "【旧版迁移兼容】冷暴力配置 — 此页面仅供迁移数据，修改无效",
+    "description": "【舊版設定移轉】冷暴力設定（在此修改不會生效）",
     "type": "object",
-    "hint": "⚠️ 旧版配置项，仅供插件升级时迁移使用。",
+    "hint": "⚠️ 僅供外掛升級時移轉舊版設定。",
     "items": {
       "consecutive_decrease_threshold": {
-        "description": "【旧版迁移兼容】连续降低触发次数",
+        "description": "【舊版設定移轉】觸發冷暴力的好感度連續下降次數",
         "type": "int",
         "default": 3
       },
       "duration_minutes": {
-        "description": "【旧版迁移兼容】持续时间（分钟）",
+        "description": "【舊版設定移轉】持續時間（分鐘）",
         "type": "int",
         "default": 60
       },
       "is_global": {
-        "description": "【旧版迁移兼容】是否全局生效",
+        "description": "【舊版設定移轉】是否全域生效",
         "type": "bool",
         "default": false
       },
       "replies": {
         "type": "object",
-        "description": "【旧版迁移兼容】自定义回复",
+        "description": "【舊版設定移轉】自訂回覆",
         "items": {
           "on_trigger": {
             "type": "string",
-            "description": "【旧版迁移兼容】触发附加消息",
+            "description": "【舊版設定移轉】觸發時附加的訊息",
             "default": "......（我不想理你了。）"
           },
           "on_message": {
             "type": "string",
-            "description": "【旧版迁移兼容】拦截时回复",
-            "default": "[自动回复]不想理你,{time_str}后再找我"
+            "description": "【舊版設定移轉】攔截訊息時的回覆",
+            "default": "[自動回覆] 我不想理你，{time_str}後再來找我。"
           },
           "on_query": {
             "type": "string",
-            "description": "【旧版迁移兼容】查询时回复",
-            "default": "冷暴力呢，看什么看，{time_str}之后再找我说话"
+            "description": "【舊版設定移轉】查詢時的回覆",
+            "default": "我還在生氣，看什麼看，{time_str}後再來找我說話。"
           }
         }
       }
